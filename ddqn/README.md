@@ -34,13 +34,15 @@ python -m ddqn --backend native --basis examples/svpchallengedim50seed0.txt \
   --episodes 1 --steps 25 --metrics-every 1 --batch-size 8 --seed 0 --output-dir runs/cpp
 ```
 
-Use a fresh output directory for each run. These examples start from a newly initialized network. With a batch size of eight, replay begins on step eight. Each replay call performs two optimizer steps. The recorded CPU trace used Python 3.12, NumPy 2.3.5, PyTorch 2.15.0, fpylll 0.6.4 and fplll 5.5.0.
+Use a fresh output directory for each run. These examples start from a newly initialized network. With a batch size of eight, the network first updates after taking action eight. Each replay call performs two optimizer steps. Compare the [recorded configuration](../results/ddqn/config.json) and [step data](../results/ddqn/steps.csv) with your run. The recorded CPU trace used Python 3.12, NumPy 2.3.5, PyTorch 2.15.0, fpylll 0.6.4 and fplll 5.5.0.
 
 | Output | Contents |
 | --- | --- |
 | `config.json` | Seed, basis name, action map, settings and initial ratio |
-| `steps.csv` | Zero-based starting row, width, reward and measured ratio. Unmeasured steps have an empty ratio field. |
+| `steps.csv` | Zero-based starting row, width, reward, ratio, four signed reward terms and the number of optimizer steps after that action. Unmeasured steps have an empty ratio field. |
 | `episodes.csv` | Total reward, mean replay loss, optimizer steps, minimum sampled ratio including the initial state, and final ratio |
 | `policy.pt` | Online network weights at the end of a completed run |
+
+In `steps.csv`, the columns `reward_global`, `reward_local`, `reward_angle` and `reward_width` sum to `reward`. The [25-step example](../results/README.md#block-selection-over-25-steps) shows how the terms change when the first vector shortens.
 
 The trainer uses float32 and stops on non-finite action values, loss or gradient norm. The [10,000-episode record](../results/) came from a separate mixed-precision run.

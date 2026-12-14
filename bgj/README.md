@@ -23,6 +23,8 @@ The diagonal basis has entries 1, 1, 8, 8, 8, 8, 8, 8. Every vector has integer 
 
 A pair can pass several filters. The counter `pair_hits` includes repeated detections, while `applied_pairs` counts disjoint replacements. Compare `initial_norm` with `norm` and check `stop_reason` to see what changed during a run.
 
+The [July 2025 experiment logs](../results/README.md#bgj-sieve-records) report one pair total per run. The two counters above belong to the integer-basis examples.
+
 ## Input and output
 
 Supply a full-rank square matrix using `--basis`. Write one row per line with space-separated integers and no header. Square brackets around individual rows are optional. The loader keeps the row lengths and checks numerical rank in float64. Use small, well-conditioned inputs. Entries with magnitude above 2⁵³ are rejected.

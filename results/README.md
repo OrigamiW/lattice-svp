@@ -1,36 +1,61 @@
 # Experiment records
 
-## Block selection over 25 steps
-
-[Per-step measurements](ddqn/steps.csv) · [Run instructions](../ddqn/) · [Plot script](../tools/plot_blocks.py)
-
-![The selected block and the first-vector ratio at each step](ddqn/blocks.png)
-
-The first two actions reduced rows 5–14 and 2–23, respectively. The first-vector ratio stayed at 1.617338 while the reward changed. The ratio fell on steps 3, 9 and 16. The reward also tracks changes in angles and orthogonality across the basis, so it can change while the first vector keeps the same length.
+[DDQN training](#training-on-a-50-dimensional-basis) · [CPU trace](#block-selection-over-25-steps) · [BGJ logs](#bgj-sieve-records)
 
 ## Training on a 50-dimensional basis
 
-[2,000 sampled episodes](ddqn/training.csv) · [Plot script](../tools/plot_training.py)
+[2,000 logged episodes](ddqn/training.csv) · [50D input](../examples/svpchallengedim50seed0.txt) · [Plot script](../tools/plot_training.py)
 
-The training run used a P100 GPU, mixed precision, a replay batch of 256 and 25 steps per episode. The log records every fifth episode. The lowest printed ratio, **1.084385**, first appears at episode 360 and recurs at 425, 1,335, 1,815 and 1,820.
+In December 2025 I ran 10,000 episodes on the same SVP Challenge basis with a P100 GPU, mixed precision and a replay batch of 256. Each episode began with LLL and allowed 25 block choices. I logged every fifth episode.
 
-![First-vector ratio, reward and replay loss from the original training run](ddqn/training.png)
+The ratio divides the first vector's length by the [asymptotic Gaussian heuristic](../ddqn/basis.py). Lattice reduction preserves the lattice volume, so the denominator stays constant. At the best sampled ratio, the first vector was **32.95% shorter** than after initial LLL ($1 - 1.084385 / 1.617338$).
 
-The first infinite loss appears at episode 1,755. Every recorded loss from episode 1,960 onward is NaN. From episode 1,965 through 10,000 the recorded reward stays at −0.100 and the ratio stays at 1.617338. The plot magnifies the early part of the run and the CSV retains the full record.
+| Measurement | First-vector ratio |
+| --- | ---: |
+| After initial LLL on this basis | 1.617338 |
+| Median of the 350 logged episode minima before the first infinite loss | 1.159550 |
+| Best sampled value across 10,000 episodes | 1.084385 |
+| End of episode 10,000 | 1.617338 |
 
-The `robust` columns use high-precision Gram–Schmidt measurements, sampled at reset and every five steps. The `fast` columns use floating-point measurements every step. The `min` and `last` columns give the lowest and final measured values in the episode. The historical `updates` field counts replay calls with a nonzero returned loss, each containing two optimizer steps.
+Episodes 360, 425, 1,335, 1,815 and 1,820 all ended at the minimum recorded ratio.
+
+![Training minima, rewards and replay losses over the first 2,250 episodes, with the remaining interval summarized below](ddqn/training.png)
+
+The first infinite loss appears at episode 1,755. Every logged loss from episode 1,960 onward is NaN. From episode 1,965 through 10,000 all 1,608 records show a reward of −0.100 and a ratio of 1.617338. The [current trainer](../ddqn/agent.py) uses float32 and stops on non-finite action values, loss or gradient norm.
+
+The `robust` columns use high-precision Gram–Schmidt measurements at reset and every five steps. The `fast` columns use floating-point measurements every step. The `min` and `last` columns give the lowest and final measured values in the episode. The historical `updates` field counts replay calls returning a nonzero loss. Each call attempted two optimizer steps.
+
+## Block selection over 25 steps
+
+[Run configuration](ddqn/config.json) · [Per-step measurements](ddqn/steps.csv) · [Run instructions](../ddqn/) · [Plot script](../tools/plot_blocks.py)
+
+This CPU run started with a fresh network and an empty replay buffer. After eight transitions the first batch was ready. The optimizer ran twice at the end of each step from 8 through 25, for 36 updates. The Python and C++ backends produced identical step records with seed 0.
+
+![Rows selected for local reduction and the ratio before and after the first network update](ddqn/blocks.png)
+
+The ratio fell three times. All 25 local blocks began after row 0. Each change to the first row therefore occurred during the full-basis LLL pass, before the local reduction at that step.
+
+| Step | Rows selected, zero-based | Ratio after step | Global | Local | Angle | Width | Reward |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 4–5 | 1.359249 | +3.8591 | −0.0009 | −0.0063 | −0.0040 | +3.8479 |
+| 9 | 4–17 | 1.287904 | +0.0174 | −0.1203 | −0.0126 | −0.0280 | −0.1435 |
+| 16 | 5–14 | 1.228514 | −0.2359 | −0.0457 | −0.0040 | −0.0200 | −0.3056 |
+
+The four [reward terms](../ddqn/README.md#one-environment-step) include their weights and signs. At step 9 the first vector shortened while the selected block's log orthogonality defect increased. The local penalty alone outweighed the gain in global orthogonality. The first-vector ratio is measured separately from the reward.
 
 ## BGJ sieve records
 
-[Eleven runs](bgj/runs.csv) · [Original measurements](bgj/raw/) · [Summary script](../tools/summarize_bgj.py)
+[Eleven runs](bgj/runs.csv) · [Original logs](bgj/raw/) · [Summary script](../tools/summarize_bgj.py)
+
+These July 2025 logs come from earlier BGJ experiments. All eleven show fractional values among the first ten coordinates of the returned vector. The [current examples](../bgj/) construct vectors from integer combinations of integer basis rows.
 
 ![Reported pair counts by sieve variant and dimension](bgj/pairs.svg)
 
-Each run recorded one sieve iteration. BGJ1 at dimension 80 reported nine candidate pairs. BGJ2 at dimension 20 reported 79. Nine other runs reported zero. These counts include repeated hits when a pair appears in multiple buckets. The [controlled examples](../bgj/) report disjoint replacements separately.
+Each log covers one sieve iteration. BGJ1 at dimension 80 reported 9 reducing pairs, BGJ2 at dimension 20 reported 79, and the other nine runs reported zero. The logs give totals without pair identifiers or replacement counts. In the current implementation, `pair_hits` counts detections across buckets and `applied_pairs` counts disjoint replacements.
 
 ## Regenerate figures
 
-Run these commands from the repository root.
+Run these commands from the repository root. The first two use the saved DDQN measurements. The third reads the eleven BGJ logs and rebuilds both the CSV and SVG.
 
 ```bash
 python tools/plot_blocks.py

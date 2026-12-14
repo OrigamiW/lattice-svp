@@ -66,7 +66,19 @@ def train(env, agent, episodes, output):
                 "final_ratio",
             ]
         )
-        steps.writerow(["episode", "step", "start_row", "width", "reward", "ratio"])
+        terms = ("reward_global", "reward_local", "reward_angle", "reward_width")
+        steps.writerow(
+            [
+                "episode",
+                "step",
+                "start_row",
+                "width",
+                "reward",
+                "ratio",
+                *terms,
+                "optimizer_steps",
+            ]
+        )
         for episode in range(1, episodes + 1):
             state = env.reset()
             total = 0.0
@@ -91,6 +103,8 @@ def train(env, agent, episodes, output):
                         info["width"],
                         reward,
                         info["ratio"],
+                        *(info[name] for name in terms),
+                        agent.updates_per_step if loss is not None else 0,
                     ]
                 )
                 state = next_state

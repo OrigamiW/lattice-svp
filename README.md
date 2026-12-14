@@ -1,34 +1,45 @@
-# Lattice sieving and Double DQN
+# Double DQN for lattice basis reduction
 
-[中文](README.zh-CN.md) · [DDQN](ddqn/) · [BGJ sieving](bgj/) · [Experimental results](results/)
+[中文](README.zh-CN.md) · [DDQN](ddqn/) · [BGJ sieving](bgj/) · [Experiment records](results/)
 
-Which part of a lattice basis should we reduce next? I studied this question in the 2025 SURF project on the shortest vector problem. I built a Double DQN agent that chooses a starting row and block width, and implemented BGJ sieve experiments that search for shorter vectors by combining pairs.
+Which rows of a lattice basis should we reduce next? In the 2025 SURF project on the shortest vector problem, I built a Double DQN agent to choose where a block starts and how many rows it spans. I implemented the policy in PyTorch and connected it to fplll through [Python bindings](ddqn/basis.py) and a [C++ executable](native/reduce.cpp).
 
-## Inside one 50-dimensional episode
+## How the agent chooses a block
 
-The agent chooses among **310 blocks** using **1,277 features** of the current basis. At each step, the environment runs LLL on the full basis and then reduces the selected rows. The upper panel shows those rows. The lower panel tracks the length of the first basis vector relative to the Gaussian heuristic (GH).
+- **State.** I encoded the [50-dimensional basis](examples/svpchallengedim50seed0.txt) as **1,277 features**. These comprise 1,225 pairwise cosines, 50 standardized log Gram–Schmidt lengths, the smallest angle and the log orthogonality defect.
+- **Decision.** The [dueling network](ddqn/agent.py) estimates the value of the current basis and the relative advantage of each of **310 blocks**. NoisyNet layers drive exploration. During replay, the online network selects the next block and the target network evaluates it.
+- **Reduction.** The [environment](ddqn/environment.py) applies LLL to the full basis, then LLL to a two-row block or BKZ to a wider block. The reward favors lower global and local orthogonality defects, larger minimum angles and narrower blocks.
 
-![Selected blocks and first-vector length over 25 steps](results/ddqn/blocks.png)
+## Training on one 50-dimensional lattice
 
-The ratio dropped at steps 3, 9 and 16, from **1.617338** after initial LLL to **1.228514** at the end of this episode. I ran the same seed through the Python bindings and the C++ executable. Both produced the same 25 actions, rewards and ratios.
+I tracked the first basis vector's length relative to the Gaussian heuristic (GH). On the same lattice, a lower ratio means a shorter vector.
 
-[50D input](examples/svpchallengedim50seed0.txt) · [Step-by-step measurements](results/ddqn/steps.csv) · [State, actions and reward](ddqn/environment.py) · [Network and replay](ddqn/agent.py) · [C++ reducer](native/reduce.cpp)
+Over **10,000 training episodes**, the best ratio was **1.084385**, down from **1.617338** after initial LLL. At that point the first vector was **32.95% shorter** than at the start of the episode. The [training log](results/ddqn/training.csv) first records the minimum at episode 360. The loss later diverged and the ratio returned to its starting value.
 
-## Run the experiments
+[Training curves and loss history](results/README.md#training-on-a-50-dimensional-basis)
 
-The quick start uses two synthetic 8-dimensional bases. Run from the repository root with Python 3.12 in a virtual environment.
+## A single CPU episode, step by step
+
+I ran a separate 25-step example with a newly initialized network. The ratio first fell at step 3, before the first network update at the end of step 8. It reached **1.228514** at step 16 and stayed there. Both backends produced identical [step records](results/ddqn/steps.csv).
+
+![Selected rows, first network update and first-vector length over 25 steps](results/ddqn/blocks.png)
+
+At step 9 the first vector got shorter, yet the reward was negative. The [reward breakdown](results/README.md#block-selection-over-25-steps) shows that the local penalty outweighed the gain in global orthogonality.
+
+## BGJ sieving
+
+I also implemented [BGJ filters](bgj/sieve.py) to find pairs of vectors whose sum or difference is shorter. Overlapping buckets can flag the same pair repeatedly. In the [8-dimensional diagonal example](bgj/), BGJ3 recorded 48 hits and applied one replacement. The shortest sampled vector already had length 1.
+
+## Run the examples
+
+From the repository root in a Python 3.12 virtual environment, use a fresh output directory for each run.
 
 ```bash
 python -m pip install -r requirements.txt
-python -m ddqn --basis examples/basis8.txt --episodes 1 \
+python -m ddqn --basis examples/svpchallengedim50seed0.txt --episodes 1 \
   --steps 25 --metrics-every 1 --batch-size 8 --seed 0 --output-dir runs/trace
 python -m bgj --basis bgj/examples/diagonal8.txt --algorithm bgj3 --seed 2025
 python -m unittest discover -s tests -v
 ```
 
-The DDQN run writes a policy and per-step measurements to `runs/trace/`. The BGJ example writes its candidate vector and pair counts to `runs/bgj/`. See the [DDQN guide](ddqn/) for the native backend and the [BGJ guide](bgj/) for the NumPy-only setup.
-
-## What the runs showed
-
-- **Block selection.** In a separate 10,000-episode training run, the lowest recorded first-vector ratio was **1.084385**. The loss later diverged. The [training curves](results/README.md#training-on-a-50-dimensional-basis) show when the reward and length ratio stopped changing.
-- **Pair search.** A vector pair can occur in several sieve buckets. In the controlled 8-dimensional example, 48 hits led to one disjoint replacement. The [sieve implementation](bgj/sieve.py) counts both, so repeated hits are visible alongside actual updates.
+[Build the C++ backend](ddqn/README.md#run-with-either-backend) · [Run BGJ with NumPy](bgj/) · [Regenerate the figures](results/README.md#regenerate-figures)

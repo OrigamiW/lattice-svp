@@ -1,34 +1,45 @@
-# 格筛与 Double DQN
+# 用 Double DQN 选择格基规约区块
 
 [English](README.md) · [DDQN](ddqn/) · [BGJ 格筛](bgj/) · [实验记录](results/)
 
-在格中寻找短向量时，下一步应该规约哪一部分格基？我在 2025 年暑期本科生科研项目（SURF）中研究了这个问题。我用 Double DQN 选择规约的起始行和块宽，并实现了 BGJ 格筛实验，通过向量配对寻找更短的候选向量。
+在格中寻找短向量时，下一步该规约格基的哪几行？在 2025 年暑期本科生科研项目（SURF）中，我用 PyTorch 实现了 Double DQN 智能体，由它选择连续区块的起始行和宽度。格基规约由 fplll 完成，支持 [Python 接口](ddqn/basis.py)和 [C++ 可执行程序](native/reduce.cpp)两种调用方式。
 
-## 一次 50 维实验中的 25 步决策
+## 智能体如何选择区块
 
-智能体根据当前格基的 **1,277 个特征**，从 **310 个候选区块**中选择一个。每一步先对整个格基做 LLL 规约，再处理选中的局部区块。上图绿色区域表示每一步选中的行，下图显示首个基向量长度与高斯启发式估计值（GH）的比值。
+- **状态**　我用 **1,277 个特征**描述[这组 50 维格基](examples/svpchallengedim50seed0.txt)，包括 1,225 个基向量两两夹角的余弦值、50 个经对数变换和标准化的 Gram–Schmidt 向量长度、最小夹角和正交缺陷的对数。
+- **决策**　[Dueling 网络](ddqn/agent.py)分别估计当前格基的状态价值和 **310 个候选区块**各自的相对优势。训练时，NoisyNet 通过扰动网络参数来探索不同的区块。经验回放时，在线网络选择下一个区块，目标网络估计该动作的价值。
+- **规约**　[环境](ddqn/environment.py)先对整个格基做 LLL 规约，再处理选中的区块。块宽为 2 时用 LLL，更宽时用 BKZ。全局或局部正交缺陷减小、最小夹角增大，都会使相应的奖励项为正。区块越宽，扣分越多。
 
-![25 步中的区块选择和首个基向量长度变化](results/ddqn/blocks.png)
+## 在同一个 50 维格上训练 10,000 回合
 
-比值在第 3、9、16 步下降，从初始 LLL 规约后的 **1.617338** 降至本回合结束时的 **1.228514**。固定随机种子后，我分别通过 Python 接口和 C++ 可执行程序运行了这个样例。两次运行的 25 步动作、奖励和比值逐项一致。
+我用首个基向量的长度除以高斯启发式估计值（GH）。在同一个格上，比值越低，首向量越短。
 
-[50 维输入](examples/svpchallengedim50seed0.txt) · [逐步数据](results/ddqn/steps.csv) · [状态、动作与奖励](ddqn/environment.py) · [网络与经验回放](ddqn/agent.py) · [C++ 规约程序](native/reduce.cpp)
+初始 LLL 规约后的比值为 **1.617338**，训练期间最低为 **1.084385**。此时首向量比回合开始时短 **32.95%**。[训练日志](results/ddqn/training.csv)在第 360 回合首次记录到这个最低值。训练后期损失发散，比值回到初始水平。
 
-## 运行实验
+[查看训练曲线和损失变化](results/README.md#training-on-a-50-dimensional-basis)
 
-下面的快速演示使用两组人工生成的 8 维格基。在仓库根目录使用 Python 3.12 虚拟环境运行。
+## 在 CPU 上复现一个回合的 25 步决策
+
+我重新初始化网络，单独运行了下面这个 25 步样例。首向量在第 3 步首次变短，网络在第 8 步结束时首次更新。比值在第 16 步降至 **1.228514**，此后保持不变。Python 和 C++ 两种后端的[逐步记录](results/ddqn/steps.csv)完全一致。
+
+![25 步中的区块选择、首次网络更新和首向量长度变化](results/ddqn/blocks.png)
+
+第 9 步，首向量变短了，奖励却是负数。[奖励分解](results/README.md#block-selection-over-25-steps)显示，这一步选中区块的正交缺陷增大了，抵消了全局正交性改善带来的收益。
+
+## BGJ 格筛
+
+我还实现了 [BGJ 格筛](bgj/sieve.py)，寻找相加或相减后能得到更短向量的配对。同一对向量可能在多个筛桶中反复出现。在 [8 维对角格基样例](bgj/)中，BGJ3 记录了 48 次命中，实际执行了 1 次替换。初始样本中已有长度为 1 的最短向量。
+
+## 运行样例
+
+在仓库根目录使用 Python 3.12 虚拟环境运行。每次运行请指定新的输出目录。
 
 ```bash
 python -m pip install -r requirements.txt
-python -m ddqn --basis examples/basis8.txt --episodes 1 \
+python -m ddqn --basis examples/svpchallengedim50seed0.txt --episodes 1 \
   --steps 25 --metrics-every 1 --batch-size 8 --seed 0 --output-dir runs/trace
 python -m bgj --basis bgj/examples/diagonal8.txt --algorithm bgj3 --seed 2025
 python -m unittest discover -s tests -v
 ```
 
-DDQN 将策略权重和每一步的记录写入 `runs/trace/`。BGJ 将候选向量和配对统计写入 `runs/bgj/`。[DDQN 说明](ddqn/)介绍了 C++ 后端的编译方式，[BGJ 说明](bgj/)提供了只依赖 NumPy 的运行方法。
-
-## 实验观察
-
-- **区块选择**　另一次训练共运行 10,000 个回合，记录到的最低首向量比值为 **1.084385**。训练后期损失发散，[训练曲线](results/README.md#training-on-a-50-dimensional-basis)展示了奖励与首向量比值何时开始保持不变。
-- **向量配对**　同一对向量可能落入多个筛桶。8 维对角格基样例中，48 次命中最终执行了 1 次替换。[格筛代码](bgj/sieve.py)分别统计命中次数和实际执行的配对次数。
+[编译 C++ 后端](ddqn/README.md#run-with-either-backend) · [仅用 NumPy 运行 BGJ](bgj/) · [重新生成图表](results/README.md#regenerate-figures)

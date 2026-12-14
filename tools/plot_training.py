@@ -77,8 +77,8 @@ def plot(data):
     fig.text(
         0.034,
         0.942,
-        "DDQN training on a 50-dimensional lattice",
-        fontsize=20,
+        f"DDQN training on one 50D basis over {step[-1]:,} episodes",
+        fontsize=18,
         weight="bold",
         color=ink,
     )
@@ -106,7 +106,7 @@ def plot(data):
 
     panel(
         top,
-        "Robust minimum ‖b₁‖ / GH",
+        "Minimum sampled ‖b₁‖ / GH",
         f"◆  {ratio.min():.6f} in {low.sum()} records, first at episode {step[low][0]:,}",
         teal,
     )

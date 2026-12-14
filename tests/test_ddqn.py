@@ -88,6 +88,38 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(len(basis), 50)
         self.assertAlmostEqual(LatticeEnv(basis).initial_ratio, 1.6173379635087637)
 
+    def test_reward_terms_for_selected_rows(self):
+        # After this first block, the next LLL improves the full basis but
+        # increases the defect of the two selected rows (indices 1 and 2).
+        env = LatticeEnv(read_basis(EXAMPLES / "basis8.txt"))
+        env.step(env.actions.index((6, 2)))
+        before = np.asarray(env.basis, dtype=float)
+        _, reward, _, info = env.step(env.actions.index((2, 1)))
+        after = np.asarray(env.basis, dtype=float)
+        self.assertEqual((info["start"], info["width"]), (1, 2))
+
+        def defect(rows):
+            # Compute volume from the Gram determinant independently of GS.
+            log_volume = np.linalg.slogdet(rows @ rows.T)[1] / 2
+            return np.log(np.linalg.norm(rows, axis=1)).sum() - log_volume
+
+        def angle(rows):
+            unit = rows / np.linalg.norm(rows, axis=1, keepdims=True)
+            return math.acos((unit @ unit.T)[np.triu_indices(len(rows), 1)].max())
+
+        expected = {
+            "reward_global": defect(before) - defect(after),
+            "reward_local": 0.3 * (defect(before[1:3]) - defect(after[1:3])),
+            "reward_angle": 0.1 * (angle(after) - angle(before)),
+            "reward_width": -0.002 * 2,
+        }
+        self.assertGreater(expected["reward_global"], 0)
+        self.assertLess(expected["reward_local"], 0)
+        self.assertGreater(expected["reward_angle"], 0)
+        for term, value in expected.items():
+            self.assertAlmostEqual(info[term], value, msg=term)
+        self.assertAlmostEqual(reward, sum(expected.values()))
+
     def test_steps_preserve_volume_and_reset(self):
         env = LatticeEnv(read_basis(EXAMPLES / "basis8.txt"), max_steps=2)
         initial = env.reset()
@@ -145,6 +177,49 @@ class AgentTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 prepare_output(dest)
             self.assertEqual((dest / "policy.pt").read_bytes(), b"weights")
+
+    def test_trace_matches_optimizer_and_episode_totals_across_warmup(self):
+        env = LatticeEnv(read_basis(EXAMPLES / "basis8.txt"), max_steps=3)
+        agent = DQNAgent(
+            env.state_dim, len(env.actions), batch_size=5, updates_per_step=3
+        )
+        updates = []
+
+        def record_update(*_):
+            updates.append(len(agent.memory))
+
+        with TemporaryDirectory() as tmp:
+            dest = Path(tmp)
+            with agent.optimizer.register_step_post_hook(record_update):
+                train(env, agent, 2, dest)
+            with (dest / "steps.csv").open() as f:
+                steps = list(csv.DictReader(f))
+            with (dest / "episodes.csv").open() as f:
+                episodes = list(csv.DictReader(f))
+
+        self.assertEqual(updates, [5, 5, 5, 6, 6, 6])
+        self.assertEqual(len(steps), 6)
+        self.assertEqual(len(episodes), 2)
+        terms = ("reward_global", "reward_local", "reward_angle", "reward_width")
+        for i, step in enumerate(steps, 1):
+            self.assertEqual(int(step["optimizer_steps"]), updates.count(i))
+            self.assertAlmostEqual(
+                float(step["reward_width"]), -0.002 * int(step["width"])
+            )
+            self.assertAlmostEqual(
+                float(step["reward"]), sum(float(step[name]) for name in terms)
+            )
+        for i, summary in enumerate(episodes, 1):
+            rows = [row for row in steps if int(row["episode"]) == i]
+            self.assertEqual([int(row["step"]) for row in rows], [1, 2, 3])
+            self.assertEqual(int(summary["episode"]), i)
+            self.assertEqual(
+                int(summary["optimizer_steps"]),
+                sum(int(row["optimizer_steps"]) for row in rows),
+            )
+            self.assertAlmostEqual(
+                float(summary["reward"]), sum(float(row["reward"]) for row in rows)
+            )
 
     def test_training_writes_usable_checkpoint(self):
         env = LatticeEnv([[2, 0], [0, 2]], max_steps=3)

@@ -101,12 +101,12 @@ class LatticeEnv:
         state, angle, defect = encode(reduced)
         new_local = log_defect(scaled_rows(reduced[block]))
 
-        reward = (
-            (self.defect - defect)
-            + 0.3 * (old_local - new_local)
-            + 0.1 * (angle - self.angle)
-            - 0.002 * width
-        )
+        # Each term includes its weight and sign, so the trace sums to the reward.
+        global_gain = self.defect - defect
+        local_gain = 0.3 * (old_local - new_local)
+        angle_gain = 0.1 * (angle - self.angle)
+        width_penalty = -0.002 * width
+        reward = global_gain + local_gain + angle_gain + width_penalty
         self.basis = reduced
         self.state, self.angle, self.defect = state, angle, defect
         self.current_step += 1
@@ -114,4 +114,13 @@ class LatticeEnv:
         ratio = None
         if done or self.current_step % self.metrics_every == 0:
             ratio = first_vector_ratio(reduced)
-        return state, reward, done, {"width": width, "start": start, "ratio": ratio}
+        info = {
+            "width": width,
+            "start": start,
+            "ratio": ratio,
+            "reward_global": global_gain,
+            "reward_local": local_gain,
+            "reward_angle": angle_gain,
+            "reward_width": width_penalty,
+        }
+        return state, reward, done, info
