@@ -1,6 +1,6 @@
 # Double DQN for lattice basis reduction
 
-[中文](README.zh-CN.md) · [DDQN](ddqn/) · [BGJ sieving](bgj/) · [Experiment records](results/)
+[Simplified Chinese](README.zh-CN.md) · [DDQN](ddqn/) · [BGJ sieving](bgj/) · [Experiment records](results/)
 
 Which rows of a lattice basis should we reduce next? In the 2025 SURF project on the shortest vector problem, I built a Double DQN agent to choose where a block starts and how many rows it spans. I implemented the policy in PyTorch and connected it to fplll through [Python bindings](ddqn/basis.py) and a [C++ executable](native/reduce.cpp).
 

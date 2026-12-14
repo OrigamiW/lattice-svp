@@ -1,5 +1,7 @@
 # BGJ sieve experiments
 
+[Project overview](../README.md) · [Simplified Chinese](README.zh-CN.md)
+
 These two small lattices show how the screening radius and overlapping buckets affect a sieve run. The implementation uses NumPy and a local integer row basis. Run the commands from the repository root.
 
 ```bash

@@ -1,5 +1,7 @@
 # Choosing a reduction block with Double DQN
 
+[Project overview](../README.md) · [Simplified Chinese](README.zh-CN.md)
+
 A state describes the geometry of an integer row basis. The policy chooses a contiguous block. For a 50-dimensional basis, the action widths are 2, 6, 10, …, 38. A block of width $w$ has $51-w$ valid starting positions, for 310 actions in total.
 
 ## One environment step

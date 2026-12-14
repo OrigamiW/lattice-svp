@@ -1,6 +1,6 @@
 # 用 Double DQN 选择格基规约区块
 
-[English](README.md) · [DDQN](ddqn/) · [BGJ 格筛](bgj/) · [实验记录](results/)
+[English](README.md) · [DDQN](ddqn/README.zh-CN.md) · [BGJ 格筛](bgj/README.zh-CN.md) · [实验记录](results/README.zh-CN.md)
 
 在格中寻找短向量时，下一步该规约格基的哪几行？在 2025 年暑期本科生科研项目（SURF）中，我用 PyTorch 实现了 Double DQN 智能体，由它选择连续区块的起始行和宽度。格基规约由 fplll 完成，支持 [Python 接口](ddqn/basis.py)和 [C++ 可执行程序](native/reduce.cpp)两种调用方式。
 
@@ -16,7 +16,7 @@
 
 初始 LLL 规约后的比值为 **1.617338**，训练期间最低为 **1.084385**。此时首向量比回合开始时短 **32.95%**。[训练日志](results/ddqn/training.csv)在第 360 回合首次记录到这个最低值。训练后期损失发散，比值回到初始水平。
 
-[查看训练曲线和损失变化](results/README.md#training-on-a-50-dimensional-basis)
+[查看训练曲线和损失变化](results/README.zh-CN.md#50-维格基上的训练)
 
 ## 在 CPU 上复现一个回合的 25 步决策
 
@@ -24,11 +24,11 @@
 
 ![25 步中的区块选择、首次网络更新和首向量长度变化](results/ddqn/blocks.png)
 
-第 9 步，首向量变短了，奖励却是负数。[奖励分解](results/README.md#block-selection-over-25-steps)显示，这一步选中区块的正交缺陷增大了，抵消了全局正交性改善带来的收益。
+第 9 步，首向量变短了，奖励却是负数。[奖励分解](results/README.zh-CN.md#25-步区块选择)显示，这一步选中区块的正交缺陷增大了，抵消了全局正交性改善带来的收益。
 
 ## BGJ 格筛
 
-我还实现了 [BGJ 格筛](bgj/sieve.py)，寻找相加或相减后能得到更短向量的配对。同一对向量可能在多个筛桶中反复出现。在 [8 维对角格基样例](bgj/)中，BGJ3 记录了 48 次命中，实际执行了 1 次替换。初始样本中已有长度为 1 的最短向量。
+我还实现了 [BGJ 格筛](bgj/sieve.py)，寻找相加或相减后能得到更短向量的配对。同一对向量可能在多个筛桶中反复出现。在 [8 维对角格基样例](bgj/README.zh-CN.md)中，BGJ3 记录了 48 次命中，实际执行了 1 次替换。初始样本中已有长度为 1 的最短向量。
 
 ## 运行样例
 
@@ -42,4 +42,4 @@ python -m bgj --basis bgj/examples/diagonal8.txt --algorithm bgj3 --seed 2025
 python -m unittest discover -s tests -v
 ```
 
-[编译 C++ 后端](ddqn/README.md#run-with-either-backend) · [仅用 NumPy 运行 BGJ](bgj/) · [重新生成图表](results/README.md#regenerate-figures)
+[编译 C++ 后端](ddqn/README.zh-CN.md#使用两种规约后端) · [仅用 NumPy 运行 BGJ](bgj/README.zh-CN.md) · [重新生成图表](results/README.zh-CN.md#重新生成图表)

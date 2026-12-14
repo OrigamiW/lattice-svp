@@ -1,5 +1,7 @@
 # Experiment records
 
+[Project overview](../README.md) · [Simplified Chinese](README.zh-CN.md)
+
 [DDQN training](#training-on-a-50-dimensional-basis) · [CPU trace](#block-selection-over-25-steps) · [BGJ logs](#bgj-sieve-records)
 
 ## Training on a 50-dimensional basis
