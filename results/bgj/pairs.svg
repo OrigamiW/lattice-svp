@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 262" role="img">
+<title>Reported reducing pairs by dimension</title><desc>11 archived runs, one iteration each. A dash means no run is on file. BGJ1 at dimension 80 reported 9. BGJ2 at dimension 20 reported 79. 9 runs reported zero pairs.</desc>
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Arial, sans-serif" font-size="16" fill="#173347">
+<text x="24" y="33" font-weight="bold" font-size="22">Reported reducing pairs by dimension</text>
+<text x="24" y="59" fill="#465e70">11 archived runs, one iteration each. A dash means no run is on file.</text>
+<text x="24" y="89" fill="#465e70">Variant</text>
+<text x="164" y="89" text-anchor="middle">20</text>
+<text x="252" y="89" text-anchor="middle">80</text>
+<text x="340" y="89" text-anchor="middle">100</text>
+<text x="428" y="89" text-anchor="middle">120</text>
+<text x="516" y="89" text-anchor="middle">130</text>
+<text x="604" y="89" text-anchor="middle">140</text>
+<text x="692" y="89" text-anchor="middle">169</text>
+<text x="24" y="126" font-weight="bold">BGJ1</text>
+<rect x="123" y="100" width="82" height="40" rx="4" fill="white"/>
+<text x="164" y="126" text-anchor="middle" fill="#778a98">–</text>
+<rect x="211" y="100" width="82" height="40" rx="4" fill="#00665f"/>
+<text x="252" y="126" text-anchor="middle" fill="white">9</text>
+<rect x="299" y="100" width="82" height="40" rx="4" fill="#e9f0f5"/>
+<text x="340" y="126" text-anchor="middle" fill="#173347">0</text>
+<rect x="387" y="100" width="82" height="40" rx="4" fill="#e9f0f5"/>
+<text x="428" y="126" text-anchor="middle" fill="#173347">0</text>
+<rect x="475" y="100" width="82" height="40" rx="4" fill="white"/>
+<text x="516" y="126" text-anchor="middle" fill="#778a98">–</text>
+<rect x="563" y="100" width="82" height="40" rx="4" fill="#e9f0f5"/>
+<text x="604" y="126" text-anchor="middle" fill="#173347">0</text>
+<rect x="651" y="100" width="82" height="40" rx="4" fill="white"/>
+<text x="692" y="126" text-anchor="middle" fill="#778a98">–</text>
+<text x="24" y="174" font-weight="bold">BGJ2</text>
+<rect x="123" y="148" width="82" height="40" rx="4" fill="#00665f"/>
+<text x="164" y="174" text-anchor="middle" fill="white">79</text>
+<rect x="211" y="148" width="82" height="40" rx="4" fill="white"/>
+<text x="252" y="174" text-anchor="middle" fill="#778a98">–</text>
+<rect x="299" y="148" width="82" height="40" rx="4" fill="white"/>
+<text x="340" y="174" text-anchor="middle" fill="#778a98">–</text>
+<rect x="387" y="148" width="82" height="40" rx="4" fill="#e9f0f5"/>
+<text x="428" y="174" text-anchor="middle" fill="#173347">0</text>
+<rect x="475" y="148" width="82" height="40" rx="4" fill="#e9f0f5"/>
+<text x="516" y="174" text-anchor="middle" fill="#173347">0</text>
+<rect x="563" y="148" width="82" height="40" rx="4" fill="white"/>
+<text x="604" y="174" text-anchor="middle" fill="#778a98">–</text>
+<rect x="651" y="148" width="82" height="40" rx="4" fill="white"/>
+<text x="692" y="174" text-anchor="middle" fill="#778a98">–</text>
+<text x="24" y="222" font-weight="bold">BGJ3</text>
+<rect x="123" y="196" width="82" height="40" rx="4" fill="white"/>
+<text x="164" y="222" text-anchor="middle" fill="#778a98">–</text>
+<rect x="211" y="196" width="82" height="40" rx="4" fill="#e9f0f5"/>
+<text x="252" y="222" text-anchor="middle" fill="#173347">0</text>
+<rect x="299" y="196" width="82" height="40" rx="4" fill="#e9f0f5"/>
+<text x="340" y="222" text-anchor="middle" fill="#173347">0</text>
+<rect x="387" y="196" width="82" height="40" rx="4" fill="white"/>
+<text x="428" y="222" text-anchor="middle" fill="#778a98">–</text>
+<rect x="475" y="196" width="82" height="40" rx="4" fill="white"/>
+<text x="516" y="222" text-anchor="middle" fill="#778a98">–</text>
+<rect x="563" y="196" width="82" height="40" rx="4" fill="#e9f0f5"/>
+<text x="604" y="222" text-anchor="middle" fill="#173347">0</text>
+<rect x="651" y="196" width="82" height="40" rx="4" fill="#e9f0f5"/>
+<text x="692" y="222" text-anchor="middle" fill="#173347">0</text>
+</g></svg>

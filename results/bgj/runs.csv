@@ -1,0 +1,12 @@
+variant,dimension,iterations,reported_reducing_pairs,reported_norm,gaussian_heuristic,norm_over_gh,elapsed_seconds,reported_memory_mb,streaming_accesses,source
+bgj1,80,1,9,19.833531,22.403745,0.885277,73.94,0.0,0,raw/bgj_sieve_complete_results_bgj1_dim80.txt
+bgj1,100,1,0,22.167755,24.903238,0.890156,43.86,0.0,0,raw/bgj_sieve_complete_results_bgj1_dim100.txt
+bgj1,120,1,0,24.191719,27.170222,0.890376,35.65,0.0,0,raw/bgj_sieve_complete_results_bgj1_dim120.txt
+bgj1,140,1,0,26.637678,29.259764,0.910386,32.72,0.0,0,raw/bgj_sieve_complete_results_bgj1_dim140.txt
+bgj2,20,1,79,2.110073,2.911687,0.724691,0.07,0.0,796,raw/bgj_sieve_complete_results_bgj2_dim20.txt
+bgj2,120,1,0,23.728329,27.170222,0.873321,31.70,0.0,13278,raw/bgj_sieve_complete_results_bgj2_dim120.txt
+bgj2,130,1,0,25.454399,28.234588,0.901533,32.40,0.0,9314,raw/bgj_sieve_complete_results_bgj2_dim130.txt
+bgj3,80,1,0,19.803269,22.403745,0.883927,34.69,0.0,220810,raw/bgj_sieve_complete_results_bgj3_dim80.txt
+bgj3,100,1,0,0.201691,2.490324,0.080990,11.91,0.0,59024,raw/bgj_sieve_complete_results_bgj3_dim100.txt
+bgj3,140,1,0,26.273694,29.259764,0.897946,176.11,0.0,53183,raw/bgj_sieve_complete_results_bgj3_dim140.txt
+bgj3,169,1,0,2.653211,3.075467,0.862702,30.68,0.0,23158,raw/bgj_sieve_complete_results_bgj3_dim169.txt
