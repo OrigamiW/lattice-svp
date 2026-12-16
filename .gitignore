@@ -8,7 +8,7 @@ runs/
 native/reduce
 *.pt
 .DS_Store
-bgj/original/october/lll_reducer
-bgj/original/october/temp_basis_for_lll.txt
-bgj/original/october/temp_basis_from_lll.txt
-bgj/original/october/bgj_sieve_complete_results_*.txt
+bgj/projected/lll_reducer
+bgj/projected/temp_basis_for_lll.txt
+bgj/projected/temp_basis_from_lll.txt
+bgj/projected/bgj_sieve_complete_results_*.txt

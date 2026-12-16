@@ -1,17 +1,6 @@
-#!/usr/bin/env python3  base版本
+#!/usr/bin/env python3
 """
-BGJ筛选算法 - 按照论文实现所有算法
-
-实现的核心算法：
-- Algorithm 1: Sieving Algorithm [NV08, ADH+19]
-- Algorithm 2: AllPairSearch-BGJ15  
-- Algorithm 3: AllPairSearch-bgj3
-- 流式内存访问 (2^{0.2075n+o(n)} streaming memory accesses)
-- 8-bit精度优化 (Section 5.1)
-- 双重哈希技术 (Section 5.2) 
-- Dimension for Free技术
-- On-the-fly-lifting技术
-- 完整的参数集合 (bgj1, bgj2, bgj3, bgj3-amx)
+用 BGJ1、BGJ2 或 BGJ3 对格向量分桶，搜索能缩短向量的配对。
 """
 
 import numpy as np
@@ -29,20 +18,19 @@ from enum import Enum
 import random
 import gc
 
-# 参数 (论文Table1数据)
+# 各种格筛算法的球帽阈值和过滤器数量
 PAPER_PARAMETERS = {
     'bgj1': {'alpha0': 0.325, 'B0': 64},
     'bgj2': {'alpha0': 0.257, 'alpha1': 0.280, 'B0': 64, 'B1': 128},
     'bgj3': {'alpha0': 0.200, 'alpha1': 0.210, 'alpha2': 0.280, 'B0': 64, 'B1': 128, 'B2': 256},
     'bgj3_amx': {'alpha0': 0.210, 'alpha1': 0.215, 'alpha2': 0.285, 'B0': 64, 'B1': 128, 'B2': 256},
 
-    # [新增] 为向量数量较少时准备的宽松版参数
-    # 我们将alpha值系统性地调低，以允许更多向量通过过滤器
+    # 小样本时用较低的球帽阈值，让更多向量进入筛桶。
     'bgj3_relaxed': {
-        'alpha0': 0.16,      # 原为 0.200
-        'alpha1': 0.17,      # 原为 0.210
-        'alpha2': 0.23,      # 原为 0.280
-        'B0': 64, 'B1': 128, 'B2': 256  # 过滤器数量保持不变
+        'alpha0': 0.16,
+        'alpha1': 0.17,
+        'alpha2': 0.23,
+        'B0': 64, 'B1': 128, 'B2': 256
     }
 }
 
@@ -524,10 +512,8 @@ class BGJSieveComplete:
     
     def generate_initial_vectors(self, basis: np.ndarray, count: int) -> List[VectorData]:
         """
-        [最终范式 v8 - 构造法] 生成初始向量集合.
-        采用Babai's Rounding思想：先创建短的目标向量t，再求解并舍入系数，
-        以此来直接“构造”一个邻近的、短的、真正的格向量v。
-        这从根本上解决了高维下的生成效率问题。
+        在给定半径内随机生成目标向量，用格基的伪逆求出坐标。
+        将坐标取整后重构格向量，并丢弃零向量。
         """
         print(f"生成{count}个初始向量 (使用'目标构造法')...")
         vectors = []
@@ -538,8 +524,7 @@ class BGJSieveComplete:
         print(f"  高斯启发式: {gh:.6f}")
         print(f"  饱和半径R (构造目标): {saturation_radius:.6f}")
 
-        # [核心转变 v8] 预计算基的逆矩阵，用于快速求解线性方程
-        # 为避免数值不稳定，使用伪逆(Moore-Penrose inverse)
+        # 所有目标向量共用同一个格基伪逆。
         try:
             basis_inv = np.linalg.pinv(basis)
         except np.linalg.LinAlgError:
@@ -566,7 +551,7 @@ class BGJSieveComplete:
             vector = np.dot(coeffs_int, basis)
             norm = np.linalg.norm(vector)
 
-            # 现在我们不需要检查半径了，因为构造出的向量质量会很高
+            # 坐标取整可能使重构向量超出目标半径。这里只检查范数是否有限且非零。
             if np.isfinite(norm) and norm > 1e-9:
                 vector_data = VectorData(
                     vector=vector,
@@ -596,7 +581,7 @@ class BGJSieveComplete:
                              filters: List[np.ndarray], depth: int = 0) -> List[ReducingPair]:
         """
         Algorithm 2: AllPairSearch-BGJ15
-        按照论文实现的递归过滤结构
+        递归划分筛桶，在终止条件满足时检查向量对。
         """
         # 添加递归深度控制
         max_depth = 10  # 最大递归深度
@@ -643,7 +628,7 @@ class BGJSieveComplete:
     def all_pair_search_bgj3(self, vectors: List[VectorData]) -> List[ReducingPair]:
         """
         Algorithm 3: AllPairSearch-bgj3
-        按照论文实现的三层过滤结构
+        按球帽阈值逐层筛选向量，在末级筛桶中搜索配对。
         """
         print(f"开始AllPairSearch-bgj3: 输入向量数={len(vectors)}")
         
@@ -766,20 +751,18 @@ class BGJSieveComplete:
         
         min_norm = min(v1_data.norm, v2_data.norm)
         
-        # 检查减少条件 - 稍微放宽条件以提高成功率
+        # 和或差的长度须小于较短输入向量长度的 99.2%。
         best_operation = None
         best_norm = float('inf')
         improvement = 0
         
-        # 对于差向量，要求范数小于原向量的最小范数
-        if diff_norm < min_norm * 0.992 and diff_norm > 1e-10:  # 稍微收紧条件
+        if diff_norm < min_norm * 0.992 and diff_norm > 1e-10:
             if diff_norm < best_norm:
                 best_norm = diff_norm
                 best_operation = 'diff'
                 improvement = min_norm - diff_norm
         
-        # 对于和向量，要求范数小于原向量的最小范数
-        if sum_norm < min_norm * 0.992 and sum_norm > 1e-10:  # 稍微收紧条件
+        if sum_norm < min_norm * 0.992 and sum_norm > 1e-10:
             if sum_norm < best_norm:
                 best_norm = sum_norm
                 best_operation = 'sum'
@@ -819,7 +802,7 @@ class BGJSieveComplete:
     def sieving_algorithm(self, basis: np.ndarray, target_norm: float = None) -> Tuple[np.ndarray, float]:
         """
         Algorithm 1: Sieving Algorithm [NV08, ADH+19]
-        按照论文实现完整筛选过程
+        采样初始向量，筛选并应用能缩短向量的配对。
         """
         print(f"开始筛选算法 (Algorithm 1)")
         print(f"  维度: {self.dimension}")
@@ -838,15 +821,10 @@ class BGJSieveComplete:
         print(f"  饱和半径R: {R:.6f}")
         print(f"  目标范数: {target_norm:.6f}")
         
-        # 初始化向量列表L
-        # 论文要求: 2^{0.2075n+o(n)}个随机向量
-        # 对于80维: 2^{0.2075*80+2} = 2^{18.6} ≈ 397,000
-        # 为了实际可行性，我们使用较小的数量但保持算法逻辑不变
+        # 初始采样次数随维数增长，最多尝试一百万次。
         theoretical_count = int(2**(0.2075 * self.dimension + 2))
         
-        # 限制在合理范围内，但保持算法结构
-        practical_count = min(theoretical_count, 1000000)  # 限制最大数量
-        # practical_count = theoretical_count
+        practical_count = min(theoretical_count, 1000000)
 
         print(f"  理论初始向量数量: {theoretical_count}")
         print(f"  实际初始向量数量: {practical_count}")
@@ -1146,34 +1124,17 @@ class BGJSieveComplete:
     
     def stabilize_basis(self, basis: np.ndarray) -> np.ndarray:
         """
-        [修正后] 数值稳定化基矩阵.
-        此函数现在只进行行标准化和缩放，以提高数值稳定性，
-        而不会通过QR分解改变格的根本结构。
+        将范数大于 1e-10 的行分别缩放到长度 10。
+        各行的缩放倍数可能不同，得到的格基用于归一化实验。
         """
         print("  进行数值稳定化 (仅行标准化)...")
         
-        # 1. 对每一行（基向量）进行标准化，这是一个合理的预处理步骤
-        # 它不改变格的几何形状，只改变基的表示
+        # 范数接近零时跳过除法。
         for i in range(basis.shape[0]):
             row_norm = np.linalg.norm(basis[i])
             if row_norm > 1e-10:
                 basis[i] = basis[i] / row_norm
         
-        # --- 致命错误修正：以下部分必须被移除或注释掉 ---
-        # QR分解会创建一个全新的、与原始问题无关的正交基，
-        # 这使得SVP问题变得平凡，从而导致结果无效。
-        #
-        # try:
-        #     print("  [警告] QR分解已被禁用，因为它会改变问题本质。")
-        #     # Q, R = np.linalg.qr(basis.T) # 错误的根源
-        #     # basis = Q.T                 # 错误的根源
-        #
-        # except Exception as e:
-        #     print(f"  QR分解过程异常（已禁用）: {e}")
-        # --- 致命错误修正结束 ---
-
-        # 2. [可选但推荐] 将标准化后的基向量重新缩放到一个合理的范围
-        # 这有助于后续浮点数计算的稳定性
         basis = basis * 10
         
         print(f"  稳定化后矩阵秩: {np.linalg.matrix_rank(basis)}")
@@ -1465,11 +1426,10 @@ def main():
             run_bgj_sieve_test(dimension=dimension, algorithm=algorithm)
             return
     
-    # 默认运行80维bgj3测试-替换这个值测试其他维度
+    # 默认在 150 维格基上运行 BGJ3，使用较低的球帽阈值。
     result = run_bgj_sieve_test(
         dimension=150,
-        #algorithm='bgj3',
-        algorithm='bgj3_relaxed', # <--- 修改这里
+        algorithm='bgj3_relaxed',
         max_memory_gb=1.0
     )
     

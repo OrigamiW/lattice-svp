@@ -32,13 +32,13 @@ int main(int argc, char** argv) {
 
         // 2) LLL 规约（就地修改）
         std::cout << "Performing LLL reduction...\n";
-        int ret = fplll::lll_reduction(B, 0.99); // 与原来一致
+        int ret = fplll::lll_reduction(B, 0.99);
         if (ret != 0) {
             throw std::runtime_error("fplll::lll_reduction failed with non-zero status.");
         }
         std::cout << "LLL reduction completed.\n";
 
-        // 3) 以「方括号 + 十进制整数字面量」写回（不再用 scientific、不再 get_d）
+        // 3) 用方括号标记每一行，按十进制写入整数矩阵。
         std::ofstream out_file(output_filename);
         if (!out_file.is_open()) {
             throw std::runtime_error("Error: Cannot open output file " + output_filename);

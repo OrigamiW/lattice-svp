@@ -1,13 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-BGJ筛选算法 - 按照论文实现所有算法 (已修正基预处理) 终极1
-
-修正:
-- 移除了有缺陷的基于QR分解的 `stabilize_basis` 函数。
-- 引入了 `lll_reduction` 函数，用于执行正确的格基规约。
-- 创建了 `preprocess_and_reduce_basis` 函数，该函数首先处理大数，然后应用LLL，
-  确保筛法在原始格的等价"好基"上运行，而不是一个错误的正交格。
+使用 fplll 规约整数格基，在投影空间中筛选能缩短向量的配对。
 """
 
 import numpy as np
@@ -25,7 +19,7 @@ from enum import Enum
 import random
 import gc
 
-# ++++++++++ 新增的LLL算法 ++++++++++
+# 用 NumPy 实现的 LLL 规约
 def lll_reduction(basis, delta=0.75):
     """
     Performs LLL lattice basis reduction.
@@ -89,11 +83,10 @@ def lll_reduction(basis, delta=0.75):
     return B
 
 
-# 参数 (论文Table1数据)
+# 各种格筛算法的球帽阈值和过滤器数量
 PAPER_PARAMETERS = {
     'bgj1': {'alpha0': 0.325, 'B0': 64},
     'bgj2': {'alpha0': 0.257, 'alpha1': 0.280, 'B0': 64, 'B1': 128},
-   # 'bgj3': {'alpha0': 0.200, 'alpha1': 0.210, 'alpha2': 0.280, 'B0': 64, 'B1': 128, 'B2': 256},
     'bgj3': {'alpha0': 0.200, 'alpha1': 0.210, 'alpha2': 0.280, 'B0': 64, 'B1': 4096, 'B2': 262144},
     'bgj3_amx': {'alpha0': 0.210, 'alpha1': 0.215, 'alpha2': 0.285, 'B0': 64, 'B1': 6400, 'B2': 640000}
 }
@@ -332,7 +325,6 @@ class DualHashManager:
         
         return filtered
 
-# ====================== DimensionForFreeManager (REPLACE WHOLE CLASS) ======================
 import numpy as np
 
 class DimensionForFreeManager:
@@ -343,7 +335,7 @@ class DimensionForFreeManager:
     """
     def __init__(self, dimension: int, free_dimensions: int | None = None):
         self.dimension = int(dimension)
-        # 默认使用论文经验：free ≈ 0.18·n（取整）
+        # 默认将维数的 18% 四舍五入，作为投影时省去的维数。
         default_free = int(round(0.18 * self.dimension))
         self.free_dimensions = int(free_dimensions) if free_dimensions is not None else default_free
         self.effective_dimension = self.dimension - self.free_dimensions
@@ -370,7 +362,6 @@ class DimensionForFreeManager:
     def norm_eff(self, v: np.ndarray) -> float:
         s = self.project_vector(v)
         return float(np.linalg.norm(s))
-# ====================== /DimensionForFreeManager ======================
 
 class SphericalCapFilter:
     """球帽过滤器"""
@@ -502,7 +493,7 @@ class BGJSieveComplete:
     def set_effective_radius(self, B, ell, sat_factor=1.155, row_basis=True):
         """
         选择有效子空间 Q_eff，计算 GH_eff 与 R_eff。
-        关键：R_eff = max(sat_factor*GH_eff, 1.02*min_i ||b_i||_eff)，保证初始池内必有向量落入球内。
+        筛选半径至少为格基各行最短投影长度的 1.02 倍。
         """
         import numpy as np, math
     
@@ -597,7 +588,7 @@ class BGJSieveComplete:
         """
         import numpy as np
         s = self.project_eff(v)  # (m,)
-        # 如果还没设置 Q_eff，则 s==原向量 v（兼容初期打印）
+        # 尚未设置投影矩阵时使用原向量。
         return float(np.linalg.norm(s))
     
 
@@ -626,7 +617,7 @@ class BGJSieveComplete:
         
     def compute_gaussian_heuristic(self, basis: np.ndarray) -> float:
         """
-        计算高斯启发式 - [最终健壮版]
+        从格基的 QR 分解计算全维高斯启发式估计值。
         使用QR分解和对数技巧来稳定地计算行列式，避免高维计算中的上溢或下溢问题。
         det(B) = det(Q) * det(R) = ±1 * product(diag(R))
         log(|det(B)|) = sum(log(|diag(R)|))
@@ -657,7 +648,7 @@ class BGJSieveComplete:
             # log(GH) = (1/n)*log(gamma(n/2+1)) + (1/n)*log(|det|) - 0.5*log(pi)
             
             try:
-                # 使用 gammaln 来计算伽马函数的对数，更稳定
+                # 用 lgamma 避免直接计算 Gamma 函数。
                 log_gamma_term = math.lgamma(n / 2.0 + 1.0) / n
             except ValueError: # 对于非常大的n
                 log_gamma_term = 0.5 * math.log(n / (2 * math.pi * math.e))
@@ -679,8 +670,8 @@ class BGJSieveComplete:
     
     def generate_initial_vectors(self, basis, count, R=None):
         """
-        生成 ~count 个落在“有效半径 R_eff”内的格向量（稀疏 ±1 组合版）。
-        —— 全程只用局部变量 R，**不修改 self.saturation_radius**。
+        以稀疏的 ±1 系数组合格基各行，按投影长度筛选初始向量。
+        采样过程使用局部半径 R。
         """
         import numpy as np, math, time
     
@@ -720,7 +711,7 @@ class BGJSieveComplete:
         c = 0.80
         k0 = (c * R / max(s_bar, eps)) ** 2
         k = int(max(1, min(12, round(k0))))
-        # 为了产生更多抵消机会，把上界稍放宽（最多 12）
+        # 每次最多选取 12 行参与线性组合。
         k_low, k_high = max(1, k - 1), min(12, k + 3)
         print(f"  [init-参数] 稀疏度 k≈{k}（范围 {k_low}..{k_high}），s̄≈{s_bar:.2f}")
     
@@ -804,7 +795,7 @@ class BGJSieveComplete:
                              filters: List[np.ndarray], depth: int = 0) -> List[ReducingPair]:
         """
         Algorithm 2: AllPairSearch-BGJ15
-        按照论文实现的递归过滤结构
+        按球帽阈值递归划分筛桶。
         """
         # 添加递归深度控制
         max_depth = 10  # 最大递归深度
@@ -851,8 +842,8 @@ class BGJSieveComplete:
     def all_pair_search_bgj3(self, vectors: List[VectorData], time_budget_s: float = 900.0) -> List[ReducingPair]:
         """
         Algorithm 3: AllPairSearch-bgj3（完全在“有效子空间”里做三层球帽过滤）
-        关键改动：gen_centers_eff 直接在 m 维单位球面采样中心（单位化），
-        与论文球帽模型一致；全流程仍保持你原来的矩阵化掩码/早停进度打印。
+        预先投影向量，按归一化后的向量方向选择球帽中心。
+        用矩阵乘法和布尔掩码构造三级筛桶。
         """
         import numpy as np, time
 
@@ -876,11 +867,9 @@ class BGJSieveComplete:
         normsE = np.linalg.norm(E, axis=1) + 1e-300
         L = E.shape[0]; m = E.shape[1]
 
-        # ====== 关键修正：中心直接在 m 维单位球面采样（单位化）======
-        # ====== 用“数据驱动”的球帽中心（从 E 的行里抽样，并单位化）======
         rng = np.random.default_rng()
         def gen_centers_eff(num):
-            # 从已有向量的有效坐标里抽 num 个当中心，天然更贴近“真实方向分布”
+            # 从投影矩阵中无放回地抽取行并归一化，不足时用随机方向补齐。
             choose = min(num, E.shape[0])
             # 如果向量数很少，退化回标准正态
             if choose <= 0:
@@ -983,7 +972,7 @@ class BGJSieveComplete:
         1) 取有效子空间坐标 S，并单位化为 U；
         2) 以桶内“主方向” μ（U 的均值向量）为轴，把 U 按投影排序；
         3) 在排序序列的局部窗口内（±w）构造候选对，优先测试相邻/近邻；
-        4) 不再用“角度预筛 cut=0.05”，直接交给 _evaluate_vector_pair（里面会试 sum/diff 并做阈值判定）。
+        4) 分别计算向量和与向量差的投影长度，检查较短者是否满足阈值。
         """
         import numpy as np
     
@@ -1050,9 +1039,8 @@ class BGJSieveComplete:
     def _evaluate_vector_pair(self, v1_data: VectorData, v2_data: VectorData) -> Optional[ReducingPair]:
         """
         在“有效子空间”判定减少对：
-        - 同时尝试 diff 与 sum，择优（哪种新范数更小用哪种）；
-        - 判定阈值放宽到 tau=0.999（允许 0.1% 的收缩也算改进）；
-        - 仍以 max(n1, n2) 为基准，避免过度乐观。
+        计算两向量之和与差在投影空间中的长度，取较短者。
+        长度须大于 1e-12，且小于较长输入投影长度的 99.9%。
         """
         import numpy as np
     
@@ -1078,7 +1066,7 @@ class BGJSieveComplete:
             op = 'sum'
     
         base = max(n1, n2)
-        tau = 0.999  # 放宽，先让筛法“动起来”，后续可逐步收紧
+        tau = 0.999
     
         if new_norm < tau * base and new_norm > 1e-12:
             improvement = base - new_norm
@@ -1140,7 +1128,7 @@ class BGJSieveComplete:
         print(f"  理论初始向量数量: {theoretical_count}")
         print(f"  实际初始向量数量: {practical_count}")
     
-        # 5) 生成初始向量（快速版生成器）
+        # 5) 生成初始向量
         L = self.generate_initial_vectors(basis, practical_count)
     
         # 6) 初始统计（统一用有效范）
@@ -1153,7 +1141,7 @@ class BGJSieveComplete:
         else:
             print("  初始向量列表为空")
     
-        # 7) 过滤器中心（仍在 n 维随机取；过滤在有效子空间进行）
+        # 7) 在原空间生成过滤器中心。
         num_filters = max(64, self.parameters.get('B0', 64))
         filters = [SphericalCapFilter.generate_random_center(self.dimension) for _ in range(num_filters)]
     
@@ -1294,23 +1282,20 @@ class BGJSieveComplete:
     def _apply_reducing_pairs(self, vectors: List[VectorData], 
                              reducing_pairs: List[ReducingPair]) -> List[VectorData]:
         """
-        [已修改] 应用减少对生成新的向量列表。
-        新策略：将找到的新向量与未参与规约的旧向量合并，
-        然后按有效范数排序，并截断到原始列表大小，从而淘汰最长的向量。
-        这更符合标准筛法不断优化整个向量池的策略，旨在解决算法停滞问题。
+        将非零规约结果与未参与规约的向量合并，按投影长度升序排列。
+        候选向量超过输入列表长度时，截去末尾较长的向量。
         """
         if not reducing_pairs:
             print("    未找到可应用的减少对。")
             return vectors
 
-        # 记录原始列表大小，这是我们最终要保留的向量数量
+        # 输入列表的长度决定返回列表的长度上限。
         original_size = len(vectors)
         
         # 1. 创建一个 uid -> vector 的映射，方便从 reducing_pair 的索引中快速查找父向量
         uid_to_vec = {v.uid: v for v in vectors}
         
         # 2. 识别所有参与了本次规约的旧向量的 uid
-        # 这些父向量将被消耗掉，不再直接进入下一轮的候选列表
         used_uids: Set[int] = set()
         for pair in reducing_pairs:
             used_uids.add(pair.idx1)
@@ -1332,15 +1317,14 @@ class BGJSieveComplete:
             else:
                 new_v_coords = v1.vector + v2.vector
             
-            # 必须确保新向量非零，否则会污染向量池
-            # 使用有效范数进行判断，保持口径一致
+            # 丢弃投影长度接近零的向量。
             if self.norm_eff(new_v_coords) > 1e-12:
                 newly_generated_vectors.append(self.create_vector_data(new_v_coords))
 
-        # 4. 提取出所有未参与本次规约的“幸存”旧向量
+        # 4. 保留未参与规约的向量。
         surviving_old_vectors = [v for v in vectors if v.uid not in used_uids]
 
-        # 5. 合并列表：幸存的旧向量 + 所有新生成的向量，构成下一轮的候选池
+        # 5. 合并新生成的向量与保留的向量。
         combined_list = surviving_old_vectors + newly_generated_vectors
         
         # 如果合并后列表为空，说明出了问题，返回空列表以终止程序
@@ -1349,10 +1333,9 @@ class BGJSieveComplete:
             return []
 
         # 6. 按有效范数对合并后的列表进行排序（从小到大）
-        # 这是核心步骤，目的是为了识别出整个候选池中最好的向量
         combined_list.sort(key=lambda vd: self.norm_eff(vd.vector))
 
-        # 7. 截断列表，只保留和原始列表一样多的、范数最短的向量
+        # 7. 保留投影长度最小的候选向量。
         final_list = combined_list[:original_size]
 
         print(f"    应用减少对: {original_size} -> {len(final_list)} 个向量 "
@@ -1362,8 +1345,7 @@ class BGJSieveComplete:
     
     def load_svp_challenge(self, filename: str) -> np.ndarray:
         """
-        加载SVP挑战数据 - [最终正确版]
-        读取大数并将其作为高精度对象传递给预处理函数，不做任何缩放。
+        读取 SVP Challenge 整数格基并调用 LLL 规约程序。
         """
         print(f"加载SVP挑战数据: {filename}")
         
@@ -1390,8 +1372,7 @@ class BGJSieveComplete:
             if not matrix_data_decimal:
                 raise ValueError("无法从文件中解析出任何数据。")
             
-            # [关键修改] 将Decimal对象转为Python原生大整数，并使用 object dtype
-            # 这样可以防止numpy在创建数组时就发生溢出
+            # 用 Python 整数保存大数，避免固定宽度的整数溢出。
             matrix_data_int = []
             for row_decimal in matrix_data_decimal:
                 row = [int(v) for v in row_decimal]
@@ -1405,7 +1386,7 @@ class BGJSieveComplete:
             self.dimension = basis.shape[0] # 确保维度与文件匹配
             print(f"  成功加载 {basis.shape[0]}x{basis.shape[1]} 原始大数基矩阵 (dtype=object)")
 
-            # ++++++++++ 调用全新的、基于外部程序的预处理函数 ++++++++++
+            # 在转换为浮点数前完成 LLL 规约。
             reduced_basis = self.preprocess_and_reduce_basis(basis)
             
             return reduced_basis
@@ -1418,11 +1399,10 @@ class BGJSieveComplete:
             
         
     
-    # ++++++++++ 修正后的基预处理和LLL规约函数 ++++++++++
     def preprocess_and_reduce_basis(self, basis: np.ndarray) -> np.ndarray:
         """
         通过调用外部 C++ (fplll) 执行 LLL 规约。
-        - 输入格式：方括号包裹，每行一行整数（与你已有的写法一致）。
+        - 输入格式：方括号包裹，每行一行整数。
         - 输出格式：同输入格式（方括号 + 空格分隔的十进制整数）。
         - 读回后转换为 float64 以便后续 NumPy 运算。
         """
@@ -1435,11 +1415,10 @@ class BGJSieveComplete:
         print("  开始基矩阵预处理 (调用外部 C++ LLL 规约器)")
         if not os.path.exists(exe):
             print(f"  错误: LLL 规约器 '{exe}' 不存在，请先编译。")
-            # 为了不干扰你的跑法，维持你原来的降级策略：
+            # 未找到规约程序时返回随机矩阵。
             return np.random.rand(self.dimension, self.dimension) * 100.0
     
-        # 1) 按你现有格式把原始（大）整数基写入临时文件（方括号 + 空格分隔）
-        #    这部分你已有：每行用 int(round(x))。保持一致性即可。
+        # 1) 以方括号包裹的十进制整数矩阵写入临时文件。
         with open(in_path, "w") as f:
             f.write("[\n")
             for i in range(basis.shape[0]):
@@ -1598,22 +1577,21 @@ class BGJSieveComplete:
         print(f"结果已保存到: {filename}")
 
 
-# ====================== BGJSieveComplete Monkey Patches (PASTE AFTER CLASS) ======================
+# 将投影、半径和饱和判定绑定到 BGJSieveComplete。
 import math
 import numpy as np
 
-# --- 2.1 统一投影/范数：所有地方走 dimension_free ---
+# 投影和范数共用 dimension_free 中的正交基。
 def _patched_project_eff(self, v):
     return self.dimension_free.project_vector(v)
 
 def _patched_norm_eff(self, v):
     return self.dimension_free.norm_eff(v)
 
-# --- 2.2 set_effective_radius：运行原方法后，把 Q_eff 下沉到 dimension_free ---
 def _wrap_set_effective_radius(orig_method):
     def _new(self, *args, **kwargs):
         out = orig_method(self, *args, **kwargs)
-        # 兼容老代码：如果原方法仍然把 Q_eff 放在 self.Q_eff，这里同步到 dimension_free
+        # 将计算半径时选出的投影矩阵同步到 dimension_free。
         if hasattr(self, "Q_eff") and getattr(self, "Q_eff") is not None:
             try:
                 self.dimension_free.set_Q_eff(self.Q_eff)
@@ -1622,19 +1600,18 @@ def _wrap_set_effective_radius(orig_method):
         return out
     return _new
 
-# --- 2.3 保护 generate_initial_vectors：不让初始阶段改全局 saturation_radius ---
 def _wrap_generate_initial_vectors(orig_method):
     def _new(self, *args, **kwargs):
         had_R = hasattr(self, "saturation_radius")
         R_backup = getattr(self, "saturation_radius", None)
         out = orig_method(self, *args, **kwargs)
-        # 无论内部如何改，这里都还原；满足“初始生成不修改全局 R”的要求
+        # 恢复生成初始向量前使用的筛选半径。
         if had_R:
             self.saturation_radius = R_backup
         return out
     return _new
 
-# --- 2.4 新的 _check_saturation：≥80 维用指数阈值；低维走对数安全体积 ---
+# 80 维及以上使用指数阈值，较低维数根据球体积估计饱和阈值。
 def _patched_check_saturation(self, vectors, radius: float) -> bool:
     try:
         n = int(self.dimension)
@@ -1661,8 +1638,7 @@ def _patched_check_saturation(self, vectors, radius: float) -> bool:
         print(f"[saturation] fallback due to error: {e}")
         return False
 
-# --- 实际绑定（monkey patch） ---
-# 确保 BGJSieveComplete 已定义
+# 在类上注册投影、半径和饱和判定方法。
 try:
     BGJSieveComplete.project_eff = _patched_project_eff
     BGJSieveComplete.norm_eff = _patched_norm_eff
@@ -1683,14 +1659,12 @@ try:
     print("[patch] BGJSieveComplete patched: project_eff/norm_eff, set_effective_radius sync, "
           "generate_initial_vectors protected, _check_saturation replaced.")
 except NameError:
-    # 如果此段粘在类定义之前，会触发 NameError；请确保放在文件底部
     print("[patch] ERROR: BGJSieveComplete not defined. Paste this block AFTER the class definition.")
-# ====================== /BGJSieveComplete Monkey Patches ======================
 
 
 def run_bgj_sieve_test(dimension: int = 80, algorithm: str = 'bgj3', 
                       data_file: str = None, max_memory_gb: float = 1.0):
-    """运行BGJ筛选测试（比值口径改为有效维）"""
+    """运行 BGJ 格筛，记录投影长度与 GH_eff 的比值。"""
     print(f"运行BGJ筛选测试")
     print(f"维度: {dimension}, 算法: {algorithm}")
     print("=" * 60)
@@ -1824,7 +1798,7 @@ def main():
             run_bgj_sieve_test(dimension=dimension, algorithm=algorithm)
             return
     
-    # 默认运行80维bgj3测试-替换这个值测试其他维度
+    # 默认在 70 维格基上运行 BGJ3。
     result = run_bgj_sieve_test(
         dimension=70,
         algorithm='bgj3',
