@@ -6,7 +6,7 @@
 
 ## Training on a 50-dimensional basis
 
-[2,000 logged episodes](ddqn/training.csv) · [50D input](../examples/svpchallengedim50seed0.txt) · [Plot script](../tools/plot_training.py)
+[Contiguous block training code](../ddqn/original/svpddqn-v3.ipynb) · [2,000 logged episodes](ddqn/training.csv) · [50D input](../examples/svpchallengedim50seed0.txt) · [Plot script](../tools/plot_training.py)
 
 In December 2025 I ran 10,000 episodes on the same SVP Challenge basis with a P100 GPU, mixed precision and a replay batch of 256. Each episode began with LLL and allowed 25 block choices. I logged every fifth episode.
 
@@ -26,6 +26,12 @@ Episodes 360, 425, 1,335, 1,815 and 1,820 all ended at the minimum recorded rati
 The first infinite loss appears at episode 1,755. Every logged loss from episode 1,960 onward is NaN. From episode 1,965 through 10,000 all 1,608 records show a reward of −0.100 and a ratio of 1.617338. The [current trainer](../ddqn/agent.py) uses float32 and stops on non-finite action values, loss or gradient norm.
 
 The `robust` columns use high-precision Gram–Schmidt measurements at reset and every five steps. The `fast` columns use floating-point measurements every step. The `min` and `last` columns give the lowest and final measured values in the episode. The historical `updates` field counts replay calls returning a nonzero loss. Each call attempted two optimizer steps.
+
+## Noncontiguous groups
+
+[Version 4 code](../ddqn/original/svpddqn-v4.ipynb) · [853 saved records](ddqn/training-v4-partial.csv)
+
+The run was configured for 5,000 episodes. It logged every fifth episode through episode 4,265 before cancellation. The minimum recorded ratio of **1.089756** occurred at episode 5 with zero network updates. The first infinite loss appeared at episode 1,495. Loss was NaN from episode 1,745 onward.
 
 ## Block selection over 25 steps
 

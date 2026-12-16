@@ -4,7 +4,9 @@
 
 ## 2025 implementations
 
-- **August** · The [Python sieve](original/august/bgj_sieve_complete_implementation.py) implements sampling, bucketing, pair search and replacement for BGJ1, BGJ2 and BGJ3.
+- **August 12** · The [Python sieve](original/august/bgj_sieve_complete_implementation.py) implements sampling, bucketing, pair search and replacement for BGJ1, BGJ2 and BGJ3.
+- **August 27** · [BJGSVP v14](original/kaggle/bjgsvp-v14.ipynb) ran BGJ3 on randomly generated bases of dimensions 80, 100, 110 and 120. The [four runs](../results/bgj/bgj3-random-bases.csv) report the shortest sample length and its ratio to the full-dimensional GH before and after sieving.
+- **September 22** · [BJGSVP v15](original/kaggle/bjgsvp-v15.ipynb) loaded a 100-dimensional SVP Challenge basis, ran LLL and sampled in a 90-dimensional projection. The last saved progress report before cancellation shows 40,000 of 50,000 initial samples.
 - **October** · The [C++ program](original/october/lll_reducer.cpp) first applies LLL to an integer basis with fplll. The [Python sieve](original/october/bgj.py) then searches for short vectors in a projected space. Its `Norm/GH_eff` divides the projected length by the Gaussian heuristic in that same subspace.
 
 ## Run the October implementation

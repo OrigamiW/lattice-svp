@@ -4,7 +4,9 @@
 
 ## 2025 年的实现
 
-- **8 月**　[Python 格筛](original/august/bgj_sieve_complete_implementation.py)实现了 BGJ1、BGJ2 和 BGJ3，包含向量采样、分桶、配对和替换。
+- **8 月 12 日**　[Python 格筛](original/august/bgj_sieve_complete_implementation.py)实现了 BGJ1、BGJ2 和 BGJ3，包含向量采样、分桶、配对和替换。
+- **8 月 27 日**　[BJGSVP 第 14 版](original/kaggle/bjgsvp-v14.ipynb)在 80、100、110 和 120 维的随机格基上运行 BGJ3。[四次运行记录](../results/bgj/bgj3-random-bases.csv)分别列出筛选前后的最短样本长度及其与全维 GH 的比值。
+- **9 月 22 日**　[BJGSVP 第 15 版](original/kaggle/bjgsvp-v15.ipynb)读取 SVP Challenge 的 100 维格基，完成 LLL 规约后在 90 维投影空间中采样。运行取消前，最后保存的进度为 40,000 / 50,000 个初始样本。
 - **10 月**　[C++ 程序](original/october/lll_reducer.cpp)先用 fplll 对整数格基做 LLL 规约。[Python 程序](original/october/bgj.py)随后在投影空间中搜索短向量。输出的 `Norm/GH_eff` 用投影向量的长度除以相同子空间中的高斯启发式估计值。
 
 ## 运行 10 月版

@@ -2,6 +2,14 @@
 
 [Project overview](../README.md) · [Simplified Chinese](README.zh-CN.md)
 
+## Kaggle training code
+
+[Version 3](original/svpddqn-v3.ipynb) selects contiguous blocks. [Version 4](original/svpddqn-v4.ipynb) allows nonadjacent rows. Both notebooks read [this basis](../examples/svpchallengedim50seed0.txt) at `/kaggle/input/svpchallenge-all/svpchallengedim50seed0.txt`. Check the printed training path when running them. If the file is missing, the notebooks generate a random basis.
+
+In v4 I rank rows by their Gram–Schmidt lengths and take eight anchors from each end of the ranking. For each anchor I add rows in descending order of cosine similarity until the group reaches its target size. The code removes duplicates and fills gaps with evenly spaced rows. Sixteen choices for each of ten group sizes give 160 actions.
+
+## Local implementation of the contiguous policy
+
 A state describes the geometry of an integer row basis. The policy chooses a contiguous block. For a 50-dimensional basis, the action widths are 2, 6, 10, …, 38. A block of width $w$ has $51-w$ valid starting positions, for 310 actions in total.
 
 ## One environment step
