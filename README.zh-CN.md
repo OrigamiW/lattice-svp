@@ -20,7 +20,7 @@
 
 ## 在 CPU 上复现一个回合的 25 步决策
 
-我重新初始化网络，单独运行了下面这个 25 步样例。首向量在第 3 步首次变短，网络在第 8 步结束时首次更新。比值在第 16 步降至 **1.228514**，此后保持不变。Python 和 C++ 两种后端的[逐步记录](results/ddqn/steps.csv)完全一致。
+这个单独运行的 25 步样例从随机初始化的网络开始。首向量在第 3 步首次变短，网络在第 8 步结束时首次更新。比值在第 16 步降至 **1.228514**，此后保持不变。Python 和 C++ 两种后端的[逐步记录](results/ddqn/steps.csv)完全一致。
 
 ![25 步中的区块选择、首次网络更新和首向量长度变化](results/ddqn/blocks.png)
 
@@ -28,7 +28,9 @@
 
 ## BGJ 格筛
 
-我还实现了 [BGJ 格筛](bgj/sieve.py)，寻找相加或相减后能得到更短向量的配对。同一对向量可能在多个筛桶中反复出现。在 [8 维对角格基样例](bgj/README.zh-CN.md)中，BGJ3 记录了 48 次命中，实际执行了 1 次替换。初始样本中已有长度为 1 的最短向量。
+我用 BGJ 格筛寻找相加或相减后能得到更短向量的配对。[8 月的 Python 实现](bgj/original/august/bgj_sieve_complete_implementation.py)包含 BGJ1、BGJ2 和 BGJ3。10 月，我用 [C++ 调用 fplll](bgj/original/october/lll_reducer.cpp) 对输入格基做 LLL 规约，再用 [Python](bgj/original/october/bgj.py) 在投影空间中筛选向量。
+
+[原版运行方法](bgj/README.zh-CN.md#运行-10-月版) · [7 月实验日志](results/README.zh-CN.md#bgj-格筛记录) · [8 维 NumPy 补充示例](bgj/README.zh-CN.md#如何解读样例)
 
 ## 运行样例
 
@@ -42,4 +44,4 @@ python -m bgj --basis bgj/examples/diagonal8.txt --algorithm bgj3 --seed 2025
 python -m unittest discover -s tests -v
 ```
 
-[编译 C++ 后端](ddqn/README.zh-CN.md#使用两种规约后端) · [仅用 NumPy 运行 BGJ](bgj/README.zh-CN.md) · [重新生成图表](results/README.zh-CN.md#重新生成图表)
+[编译 C++ 后端](ddqn/README.zh-CN.md#使用两种规约后端) · [NumPy 格筛示例](bgj/README.zh-CN.md) · [重新生成图表](results/README.zh-CN.md#重新生成图表)

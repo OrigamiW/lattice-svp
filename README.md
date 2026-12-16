@@ -20,7 +20,7 @@ Over **10,000 training episodes**, the best ratio was **1.084385**, down from **
 
 ## A single CPU episode, step by step
 
-I ran a separate 25-step example with a newly initialized network. The ratio first fell at step 3, before the first network update at the end of step 8. It reached **1.228514** at step 16 and stayed there. Both backends produced identical [step records](results/ddqn/steps.csv).
+This separate 25-step example starts with a newly initialized network. The ratio first fell at step 3, before the first network update at the end of step 8. It reached **1.228514** at step 16 and stayed there. Both backends produced identical [step records](results/ddqn/steps.csv).
 
 ![Selected rows, first network update and first-vector length over 25 steps](results/ddqn/blocks.png)
 
@@ -28,7 +28,9 @@ At step 9 the first vector got shorter, yet the reward was negative. The [reward
 
 ## BGJ sieving
 
-I also implemented [BGJ filters](bgj/sieve.py) to find pairs of vectors whose sum or difference is shorter. Overlapping buckets can flag the same pair repeatedly. In the [8-dimensional diagonal example](bgj/), BGJ3 recorded 48 hits and applied one replacement. The shortest sampled vector already had length 1.
+I used BGJ sieving to find pairs of vectors whose sum or difference is shorter. My [August Python implementation](bgj/original/august/bgj_sieve_complete_implementation.py) covers BGJ1, BGJ2 and BGJ3. In October I connected a [C++ LLL reducer](bgj/original/october/lll_reducer.cpp) built with fplll to a [Python sieve](bgj/original/october/bgj.py) that searches in a projected space.
+
+[Run the October implementation](bgj/README.md#run-the-october-implementation) · [July experiment logs](results/README.md#bgj-sieve-records) · [Supplementary 8D NumPy examples](bgj/README.md#reading-the-examples)
 
 ## Run the examples
 
@@ -42,4 +44,4 @@ python -m bgj --basis bgj/examples/diagonal8.txt --algorithm bgj3 --seed 2025
 python -m unittest discover -s tests -v
 ```
 
-[Build the C++ backend](ddqn/README.md#run-with-either-backend) · [Run BGJ with NumPy](bgj/) · [Regenerate the figures](results/README.md#regenerate-figures)
+[Build the C++ backend](ddqn/README.md#run-with-either-backend) · [NumPy sieve examples](bgj/) · [Regenerate the figures](results/README.md#regenerate-figures)

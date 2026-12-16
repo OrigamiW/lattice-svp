@@ -49,11 +49,11 @@ The four [reward terms](../ddqn/README.md#one-environment-step) include their we
 
 [Eleven runs](bgj/runs.csv) · [Original logs](bgj/raw/) · [Summary script](../tools/summarize_bgj.py)
 
-These July 2025 logs come from earlier BGJ experiments. All eleven show fractional values among the first ten coordinates of the returned vector. The [current examples](../bgj/) construct vectors from integer combinations of integer basis rows.
+These July 2025 logs come from earlier BGJ experiments. All eleven show fractional values among the first ten coordinates of the returned vector. The [8D NumPy examples](../bgj/README.md#reading-the-examples) construct vectors from integer combinations of integer basis rows.
 
 ![Reported pair counts by sieve variant and dimension](bgj/pairs.svg)
 
-Each log covers one sieve iteration. BGJ1 at dimension 80 reported 9 reducing pairs, BGJ2 at dimension 20 reported 79, and the other nine runs reported zero. The logs give totals without pair identifiers or replacement counts. In the current implementation, `pair_hits` counts detections across buckets and `applied_pairs` counts disjoint replacements.
+Each log covers one sieve iteration. BGJ1 at dimension 80 reported 9 reducing pairs, BGJ2 at dimension 20 reported 79, and the other nine runs reported zero. The logs give totals without pair identifiers or replacement counts. In the 8D NumPy examples, `pair_hits` counts detections across buckets and `applied_pairs` counts disjoint replacements.
 
 ## Regenerate figures
 

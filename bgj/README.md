@@ -2,7 +2,30 @@
 
 [Project overview](../README.md) · [Simplified Chinese](README.zh-CN.md)
 
-These two small lattices show how the screening radius and overlapping buckets affect a sieve run. The implementation uses NumPy and a local integer row basis. Run the commands from the repository root.
+## 2025 implementations
+
+- **August** · The [Python sieve](original/august/bgj_sieve_complete_implementation.py) implements sampling, bucketing, pair search and replacement for BGJ1, BGJ2 and BGJ3.
+- **October** · The [C++ program](original/october/lll_reducer.cpp) first applies LLL to an integer basis with fplll. The [Python sieve](original/october/bgj.py) then searches for short vectors in a projected space. Its `Norm/GH_eff` divides the projected length by the Gaussian heuristic in that same subspace.
+
+## Run the October implementation
+
+Install NumPy, a C++ compiler and the development libraries for fplll, MPFR and GMP. Run these commands from the repository root to use the [supplied 8D basis](../examples/basis8.txt).
+
+```bash
+(
+  set -e
+  cd bgj/original/october
+  g++ -O2 -std=c++11 lll_reducer.cpp -o lll_reducer -lfplll -lmpfr -lgmp
+  test -x ./lll_reducer
+  python3 -c "from bgj import run_bgj_sieve_test; run_bgj_sieve_test(8, 'bgj3', '../../../examples/basis8.txt')"
+)
+```
+
+The Python program looks for `./lll_reducer` in its working directory and falls back to a random matrix if the executable is missing. The shell checks for the binary first. Look for `LLL reduction completed.` in the log to confirm that the reducer ran.
+
+## Supplementary 8D examples
+
+The [simplified NumPy sieve](sieve.py) uses two small lattices to show how the screening radius and overlapping buckets affect pair counts. The commands, parameters and measurements below refer to these examples. Run the commands from the repository root.
 
 ```bash
 python -m pip install numpy

@@ -2,7 +2,30 @@
 
 [项目首页](../README.zh-CN.md) · [English](README.md)
 
-下面用两个小规模格的样例，展示筛选半径和筛桶重叠对结果的影响。程序使用 NumPy，从本地文件读取由整数行向量组成的格基。在仓库根目录运行以下命令。
+## 2025 年的实现
+
+- **8 月**　[Python 格筛](original/august/bgj_sieve_complete_implementation.py)实现了 BGJ1、BGJ2 和 BGJ3，包含向量采样、分桶、配对和替换。
+- **10 月**　[C++ 程序](original/october/lll_reducer.cpp)先用 fplll 对整数格基做 LLL 规约。[Python 程序](original/october/bgj.py)随后在投影空间中搜索短向量。输出的 `Norm/GH_eff` 用投影向量的长度除以相同子空间中的高斯启发式估计值。
+
+## 运行 10 月版
+
+安装 NumPy、C++ 编译器以及 fplll、MPFR 和 GMP 开发库。在仓库根目录执行以下命令，使用[随仓库提供的 8 维格基](../examples/basis8.txt)。
+
+```bash
+(
+  set -e
+  cd bgj/original/october
+  g++ -O2 -std=c++11 lll_reducer.cpp -o lll_reducer -lfplll -lmpfr -lgmp
+  test -x ./lll_reducer
+  python3 -c "from bgj import run_bgj_sieve_test; run_bgj_sieve_test(8, 'bgj3', '../../../examples/basis8.txt')"
+)
+```
+
+程序会在当前目录查找 `./lll_reducer`。如果文件缺失，原程序会改用随机矩阵，因此命令会先检查可执行文件。运行时可以从日志中的 `LLL reduction completed.` 确认规约已完成。
+
+## 补充示例 · 8 维格基
+
+[简化的 NumPy 实现](sieve.py)用两个小规模格展示筛选半径和筛桶重叠对配对结果的影响。以下命令、参数和测量结果均对应这套示例。请在仓库根目录运行。
 
 ```bash
 python -m pip install numpy
