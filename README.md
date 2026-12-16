@@ -33,7 +33,9 @@ At step 9 the first vector got shorter, yet the reward was negative. The [reward
 
 ## BGJ sieving
 
-I used BGJ sieving to find pairs of vectors whose sum or difference is shorter. My [August Python implementation](bgj/original/august/bgj_sieve_complete_implementation.py) covers BGJ1, BGJ2 and BGJ3. In October I connected a [C++ LLL reducer](bgj/original/october/lll_reducer.cpp) built with fplll to a [Python sieve](bgj/original/october/bgj.py) that searches in a projected space.
+I used BGJ sieving to find pairs of vectors whose sum or difference is shorter. In the 128-dimensional experiment, I used [Python](bgj/original/gpu/sma_bgj_stream_gpu_full.py) to group vectors into buckets and a [CUDA kernel](bgj/original/gpu/bgj_kernel.cu) to screen pairs in parallel within each bucket.
+
+My [August Python implementation](bgj/original/august/bgj_sieve_complete_implementation.py) covers BGJ1, BGJ2 and BGJ3. In October I connected a [C++ LLL reducer](bgj/original/october/lll_reducer.cpp) built with fplll to a [Python sieve](bgj/original/october/bgj.py) that searches in a projected space.
 
 [Kaggle experiments](bgj/README.md#2025-implementations) · [Run the October implementation](bgj/README.md#run-the-october-implementation) · [July experiment logs](results/README.md#bgj-sieve-records) · [Supplementary 8D NumPy examples](bgj/README.md#reading-the-examples)
 

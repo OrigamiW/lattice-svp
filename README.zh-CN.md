@@ -33,7 +33,9 @@
 
 ## BGJ 格筛
 
-我用 BGJ 格筛寻找相加或相减后能得到更短向量的配对。[8 月的 Python 实现](bgj/original/august/bgj_sieve_complete_implementation.py)包含 BGJ1、BGJ2 和 BGJ3。10 月，我用 [C++ 调用 fplll](bgj/original/october/lll_reducer.cpp) 对输入格基做 LLL 规约，再用 [Python](bgj/original/october/bgj.py) 在投影空间中筛选向量。
+我用 BGJ 格筛寻找相加或相减后能得到更短向量的配对。在 128 维实验中，我用 [Python](bgj/original/gpu/sma_bgj_stream_gpu_full.py) 将向量分桶，再用 [CUDA 内核](bgj/original/gpu/bgj_kernel.cu) 并行筛选桶内的向量对。
+
+[8 月的 Python 实现](bgj/original/august/bgj_sieve_complete_implementation.py)包含 BGJ1、BGJ2 和 BGJ3。10 月，我用 [C++ 调用 fplll](bgj/original/october/lll_reducer.cpp) 对输入格基做 LLL 规约，再用 [Python](bgj/original/october/bgj.py) 在投影空间中筛选向量。
 
 [Kaggle 实验](bgj/README.zh-CN.md#2025-年的实现) · [10 月版运行方法](bgj/README.zh-CN.md#运行-10-月版) · [7 月实验日志](results/README.zh-CN.md#bgj-格筛记录) · [8 维 NumPy 补充示例](bgj/README.zh-CN.md#如何解读样例)
 

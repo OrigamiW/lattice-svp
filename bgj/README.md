@@ -4,6 +4,7 @@
 
 ## 2025 implementations
 
+- **June 22** · SVPBGJ v8 used a 128-dimensional SVP Challenge basis. The [Python driver](original/gpu/sma_bgj_stream_gpu_full.py) applied LLL, bucketed 16,384 initial vectors and quantized the vectors in each bucket to 8-bit integers. The [CUDA kernel](original/gpu/bgj_kernel.cu) screened candidate pairs with parallel dot products. The [run log](../results/README.md#128-dimensional-gpu-sieve) records each bucket size.
 - **August 12** · The [Python sieve](original/august/bgj_sieve_complete_implementation.py) implements sampling, bucketing, pair search and replacement for BGJ1, BGJ2 and BGJ3.
 - **August 27** · [BJGSVP v14](original/kaggle/bjgsvp-v14.ipynb) ran BGJ3 on randomly generated bases of dimensions 80, 100, 110 and 120. The [four runs](../results/bgj/bgj3-random-bases.csv) report the shortest sample length and its ratio to the full-dimensional GH before and after sieving.
 - **September 22** · [BJGSVP v15](original/kaggle/bjgsvp-v15.ipynb) loaded a 100-dimensional SVP Challenge basis, ran LLL and sampled in a 90-dimensional projection. The last saved progress report before cancellation shows 40,000 of 50,000 initial samples.

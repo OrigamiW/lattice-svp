@@ -4,6 +4,7 @@
 
 ## 2025 年的实现
 
+- **6 月 22 日**　SVPBGJ 第 8 版使用 128 维 SVP Challenge 格基。[Python 程序](original/gpu/sma_bgj_stream_gpu_full.py)先做 LLL 规约，将 16,384 个初始向量分桶，再把桶内向量量化为 8 位整数。[CUDA 内核](original/gpu/bgj_kernel.cu)并行计算点积，筛选出候选配对。[运行记录](../results/README.zh-CN.md#128-维-gpu-格筛)包含每次调用时的桶大小。
 - **8 月 12 日**　[Python 格筛](original/august/bgj_sieve_complete_implementation.py)实现了 BGJ1、BGJ2 和 BGJ3，包含向量采样、分桶、配对和替换。
 - **8 月 27 日**　[BJGSVP 第 14 版](original/kaggle/bjgsvp-v14.ipynb)在 80、100、110 和 120 维的随机格基上运行 BGJ3。[四次运行记录](../results/bgj/bgj3-random-bases.csv)分别列出筛选前后的最短样本长度及其与全维 GH 的比值。
 - **9 月 22 日**　[BJGSVP 第 15 版](original/kaggle/bjgsvp-v15.ipynb)读取 SVP Challenge 的 100 维格基，完成 LLL 规约后在 90 维投影空间中采样。运行取消前，最后保存的进度为 40,000 / 50,000 个初始样本。

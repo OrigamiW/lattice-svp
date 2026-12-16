@@ -51,6 +51,12 @@ The ratio fell three times. All 25 local blocks began after row 0. Each change t
 
 The four [reward terms](../ddqn/README.md#one-environment-step) include their weights and signs. At step 9 the first vector shortened while the selected block's log orthogonality defect increased. The local penalty alone outweighed the gain in global orthogonality. The first-vector ratio is measured separately from the reward.
 
+## 128-dimensional GPU sieve
+
+[Python driver](../bgj/original/gpu/sma_bgj_stream_gpu_full.py) · [CUDA kernel](../bgj/original/gpu/bgj_kernel.cu) · [Vectors per call](bgj/gpu-buckets.csv)
+
+On June 22, 2025, I ran SVPBGJ v8 on a Tesla P100. The log records **8,046 completed GPU calls**, each processing one bucket. Bucket sizes ranged from 125 to 2,735 vectors with a median of 500. The run was cancelled after 12 hours, before it reported a final shortest-vector length.
+
 ## BGJ sieve records
 
 [Eleven runs](bgj/runs.csv) · [Original logs](bgj/raw/) · [Summary script](../tools/summarize_bgj.py)

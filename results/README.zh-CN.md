@@ -51,6 +51,12 @@
 
 四个[奖励项](../ddqn/README.zh-CN.md#环境中的一步)均已计入权重和正负号。第 9 步，首向量变短，选中区块的正交缺陷对数却增大了。仅局部扣分就已超过全局正交性改善带来的收益。首向量长度与 GH 的比值独立于奖励计算。
 
+## 128 维 GPU 格筛
+
+[Python 程序](../bgj/original/gpu/sma_bgj_stream_gpu_full.py) · [CUDA 内核](../bgj/original/gpu/bgj_kernel.cu) · [每次调用处理的向量数](bgj/gpu-buckets.csv)
+
+2025 年 6 月 22 日，我在 Tesla P100 上运行了 SVPBGJ 第 8 版。日志记录了 **8,046 次**完成的 GPU 调用。每次调用处理一个筛桶，桶内向量数的中位数为 500，最少 125，最多 2,735。运行在 12 小时后取消，日志中没有最终的最短向量长度。
+
 ## BGJ 格筛记录
 
 [11 次运行](bgj/runs.csv) · [原始日志](bgj/raw/) · [汇总脚本](../tools/summarize_bgj.py)
